@@ -1,0 +1,57 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: pandurang
+      POSTGRES_USER: pandurang
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env}
+    volumes:
+      - pandurang_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pandurang -d pandurang"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ..
+      dockerfile: deploy/backend.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ENVIRONMENT: production
+      SECRET_KEY: ${SECRET_KEY:?Set a 32+ character SECRET_KEY in deploy/.env}
+      DATABASE_URL: postgresql+psycopg://pandurang:${POSTGRES_PASSWORD}@db:5432/pandurang
+      STORAGE_DIR: /app/storage
+      FRONTEND_ORIGINS: ${FRONTEND_ORIGINS:-https://panduranglawns.com}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-https://panduranglawns.com}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      RATE_LIMIT_ENABLED: "true"
+      MAX_UPLOAD_MB: "30"
+      SESSION_DAYS: "14"
+    volumes:
+      - pandurang_storage:/app/storage
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/frontend.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${WEB_PORT:-80}:80"
+
+volumes:
+  pandurang_pgdata:
+  pandurang_storage:

@@ -1,0 +1,115 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-ivory font-sans text-ink antialiased;
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background: #6b2433;
+    color: #f3eee4;
+  }
+
+  :focus-visible {
+    outline: 2px solid #a68456;
+    outline-offset: 3px;
+  }
+
+  html[lang="mr"] body {
+    font-family: "Mukta", "Segoe UI", sans-serif;
+    line-height: 1.7;
+  }
+
+  html[lang="mr"] .font-serif {
+    font-family: "Tiro Devanagari Marathi", Georgia, serif;
+    line-height: 1.25;
+  }
+
+  html[lang="mr"] .btn,
+  html[lang="mr"] .eyebrow,
+  html[lang="mr"] .nav-link,
+  html[lang="mr"] .label {
+    letter-spacing: 0.01em;
+    text-transform: none;
+  }
+}
+
+@layer components {
+  .page {
+    width: min(1120px, calc(100% - 2.5rem));
+    margin-inline: auto;
+  }
+
+  .btn {
+    @apply inline-flex min-h-12 items-center justify-center px-6 text-[0.78rem] font-medium uppercase tracking-[0.18em] transition-colors;
+  }
+
+  .btn-solid {
+    @apply btn bg-maroon text-ivory hover:bg-maroon-deep;
+  }
+
+  .btn-line {
+    @apply btn border border-maroon text-maroon hover:bg-maroon hover:text-ivory;
+  }
+
+  .btn-line-light {
+    @apply btn border border-ivory/80 text-ivory hover:bg-ivory hover:text-maroon;
+  }
+
+  .field {
+    @apply w-full min-h-12 border border-sand bg-cream px-4 text-base text-ink outline-none transition-colors focus:border-gold;
+  }
+
+  .label {
+    @apply mb-2 block text-[0.72rem] uppercase tracking-[0.16em] text-muted;
+  }
+
+  .eyebrow {
+    @apply text-[0.72rem] uppercase tracking-[0.28em] text-gold;
+  }
+
+  .nav-link {
+    @apply text-[0.72rem] uppercase tracking-[0.18em] text-ink/80 transition-colors hover:text-maroon;
+  }
+
+  .masonry {
+    columns: 1;
+    column-gap: 0.85rem;
+  }
+
+  .masonry figure {
+    break-inside: avoid;
+    margin-bottom: 0.85rem;
+  }
+}
+
+@media (min-width: 640px) {
+  .masonry {
+    columns: 2;
+  }
+}
+
+@media (min-width: 768px) {
+  .page {
+    width: min(1120px, calc(100% - 5rem));
+  }
+}
+
+@media (min-width: 1024px) {
+  .masonry {
+    columns: 3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

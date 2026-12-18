@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+*.pyc
+.env
+backend/.env
+deploy/.env
+backend/storage/
+backend/pandurang.db
+backend/.admin_initial_password
+frontend/node_modules/
+frontend/dist/
+*.log
+.DS_Store
