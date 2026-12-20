@@ -32,11 +32,15 @@ class Settings(BaseSettings):
 
     @field_validator("database_url")
     @classmethod
-    def absolute_sqlite(cls, value: str) -> str:
+    def normalize_database_url(cls, value: str) -> str:
         prefix = "sqlite:///./"
         if value.startswith(prefix):
             path = (BACKEND_ROOT / value.removeprefix(prefix)).resolve()
             return "sqlite:///" + path.as_posix()
+        if value.startswith("postgres://"):
+            return "postgresql+psycopg://" + value.removeprefix("postgres://")
+        if value.startswith("postgresql://"):
+            return "postgresql+psycopg://" + value.removeprefix("postgresql://")
         return value
 
     @property

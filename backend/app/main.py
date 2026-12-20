@@ -1,13 +1,16 @@
 """FastAPI application."""
 
 import logging
+import os
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 
@@ -65,6 +68,8 @@ def create_app() -> FastAPI:
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+        if settings.is_production:
+            response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
         return response
 
     @app.exception_handler(RateLimitExceeded)
@@ -79,6 +84,29 @@ def create_app() -> FastAPI:
     app.include_router(admin_auth.router)
     app.include_router(admin_media.router)
     app.include_router(admin_catalog.router)
+
+    @app.get("/api/health", include_in_schema=False)
+    def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    dist_dir = Path(os.getenv("FRONTEND_DIST_DIR", str(BACKEND_ROOT.parent / "frontend" / "dist"))).resolve()
+    if dist_dir.is_dir():
+        assets_dir = dist_dir / "assets"
+        if assets_dir.is_dir():
+            app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="frontend-assets")
+
+        index_file = dist_dir / "index.html"
+
+        @app.get("/{full_path:path}", include_in_schema=False)
+        def serve_spa(full_path: str):
+            if full_path.startswith("api/") or full_path == "api":
+                raise HTTPException(status_code=404, detail="Not found")
+            if full_path:
+                candidate = (dist_dir / full_path).resolve()
+                if candidate.is_file() and candidate.is_relative_to(dist_dir):
+                    return FileResponse(candidate)
+            return FileResponse(index_file)
+
     return app
 
 

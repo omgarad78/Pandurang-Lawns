@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: pandurang-lawns
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: starter
+    healthCheckPath: /api/health
+    disk:
+      name: pandurang-storage
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: pandurang-db
+          property: connectionString
+      - key: STORAGE_DIR
+        value: /var/data/storage
+      - key: PUBLIC_BASE_URL
+        sync: false
+      - key: FRONTEND_ORIGINS
+        sync: false
+
+databases:
+  - name: pandurang-db
+    plan: free
