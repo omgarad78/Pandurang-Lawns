@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     rate_limit_enabled: bool = True
     max_upload_mb: int = 30
     session_days: int = 14
+    cloudinary_url: str = ""
 
     @field_validator("database_url")
     @classmethod

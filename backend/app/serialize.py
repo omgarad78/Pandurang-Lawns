@@ -25,7 +25,7 @@ def variant_urls(asset: MediaAsset) -> dict[str, dict]:
         if not isinstance(meta, dict) or "width" not in meta:
             continue
         output[key] = {
-            "url": f"/api/media/{asset.id}/{key}",
+            "url": meta.get("url") or f"/api/media/{asset.id}/{key}",
             "width": meta["width"],
             "height": meta["height"],
         }

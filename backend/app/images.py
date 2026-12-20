@@ -8,6 +8,8 @@ import secrets
 from io import BytesIO
 from pathlib import Path
 
+import cloudinary
+import cloudinary.uploader
 from fastapi import HTTPException
 from PIL import Image, ImageOps, UnidentifiedImageError
 from PIL.Image import DecompressionBombError
@@ -32,6 +34,14 @@ def avif_supported() -> bool:
         except Exception:
             _AVIF_READY = False
     return _AVIF_READY
+
+
+def _cloudinary_enabled() -> bool:
+    url = get_settings().cloudinary_url.strip()
+    if not url:
+        return False
+    cloudinary.config(cloudinary_url=url, secure=True)
+    return True
 
 
 def storage_root() -> Path:
@@ -178,6 +188,31 @@ def process_upload(data: bytes, original_name: str) -> dict:
         _delete_rel_paths([original_rel, *[item["file"] for item in variants.values()]])
         raise HTTPException(status_code=400, detail="The photograph could not be prepared for the website.") from exc
 
+    if _cloudinary_enabled():
+        try:
+            for key, meta in variants.items():
+                local_file = storage_root() / meta["file"]
+                res = cloudinary.uploader.upload(
+                    str(local_file),
+                    folder="pandurang-lawns",
+                    public_id=f"{token}_{key}",
+                    resource_type="image",
+                    overwrite=True,
+                )
+                meta["url"] = res["secure_url"]
+                meta["public_id"] = res["public_id"]
+        except Exception as exc:
+            for meta in variants.values():
+                pid = meta.get("public_id")
+                if pid:
+                    try:
+                        cloudinary.uploader.destroy(pid, resource_type="image")
+                    except Exception:
+                        pass
+            _delete_rel_paths([original_rel, *[item["file"] for item in variants.values()]])
+            raise HTTPException(status_code=502, detail="Could not upload the photograph to cloud storage.") from exc
+        _delete_rel_paths([original_rel, *[item["file"] for item in variants.values()]])
+
     return {
         "original_filename": clean_filename(original_name),
         "original_path": original_rel,
@@ -191,10 +226,19 @@ def process_upload(data: bytes, original_name: str) -> dict:
 
 def delete_asset_files(asset) -> None:
     paths = [asset.original_path]
+    cloud_enabled = _cloudinary_enabled()
     for meta in (asset.variants or {}).values():
-        file_name = meta.get("file") if isinstance(meta, dict) else None
+        if not isinstance(meta, dict):
+            continue
+        file_name = meta.get("file")
         if file_name:
             paths.append(file_name)
+        public_id = meta.get("public_id")
+        if public_id and cloud_enabled:
+            try:
+                cloudinary.uploader.destroy(public_id, resource_type="image")
+            except Exception:
+                pass
     _delete_rel_paths(paths)
 
 

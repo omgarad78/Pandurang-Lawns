@@ -11,3 +11,4 @@ slowapi>=0.1.9
 email-validator>=2.2
 psycopg[binary]>=3.2
 python-dotenv>=1.0
+cloudinary>=1.41

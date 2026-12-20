@@ -1,7 +1,7 @@
 """Public website API."""
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, RedirectResponse, Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
@@ -217,6 +217,8 @@ def serve_media(asset_id: int, variant: str, request: Request, db: Session = Dep
         meta = (asset.variants or {}).get(variant)
         if not isinstance(meta, dict):
             raise HTTPException(status_code=404, detail="Photograph not found.")
+        if meta.get("url"):
+            return RedirectResponse(url=meta["url"], status_code=302)
         path = safe_storage_file(str(meta.get("file", "")))
     if path is None or not path.exists():
         raise HTTPException(status_code=404, detail="Photograph not found.")
