@@ -4,6 +4,7 @@ Venue facts that were not provided — address, phone, capacity, photographs —
 are intentionally left blank. Nothing here is presented as a customer review.
 """
 
+import os
 import secrets
 import sys
 
@@ -37,8 +38,10 @@ def _upsert(db: Session, model, identity: dict, values: dict):
 
 def seed_database(db: Session, password_file=None) -> str | None:
     created_password = None
-    if db.scalar(select(AdminUser.id)) is None:
-        created_password = secrets.token_urlsafe(12)
+    env_password = os.getenv("ADMIN_INITIAL_PASSWORD", "").strip()
+    existing_admin = db.scalar(select(AdminUser).where(AdminUser.email == ADMIN_EMAIL))
+    if existing_admin is None:
+        created_password = env_password or secrets.token_urlsafe(12)
         db.add(
             AdminUser(
                 email=ADMIN_EMAIL,
@@ -48,11 +51,13 @@ def seed_database(db: Session, password_file=None) -> str | None:
                 must_change_password=True,
             )
         )
-        if password_file is not None:
+        if password_file is not None and not env_password:
             password_file.write_text(
                 f"Email: {ADMIN_EMAIL}\nPassword: {created_password}\n",
                 encoding="utf-8",
             )
+    elif env_password and existing_admin.must_change_password:
+        existing_admin.password_hash = hash_password(env_password)
 
     settings = db.get(WebsiteSettings, 1)
     if settings is None:
