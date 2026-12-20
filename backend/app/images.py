@@ -3,10 +3,12 @@
 Originals are stored unchanged. Variants are never upscaled.
 """
 
+import logging
 import re
 import secrets
 from io import BytesIO
 from pathlib import Path
+from urllib.parse import urlparse
 
 import cloudinary
 import cloudinary.uploader
@@ -36,11 +38,23 @@ def avif_supported() -> bool:
     return _AVIF_READY
 
 
+logger = logging.getLogger("pandurang")
+
+
 def _cloudinary_enabled() -> bool:
     url = get_settings().cloudinary_url.strip()
     if not url:
         return False
-    cloudinary.config(cloudinary_url=url, secure=True)
+    parsed = urlparse(url)
+    if parsed.scheme != "cloudinary" or not parsed.hostname or not parsed.username or not parsed.password:
+        logger.error("Invalid CLOUDINARY_URL format. Expected cloudinary://api_key:api_secret@cloud_name")
+        return False
+    cloudinary.config(
+        cloud_name=parsed.hostname,
+        api_key=parsed.username,
+        api_secret=parsed.password,
+        secure=True,
+    )
     return True
 
 
@@ -202,6 +216,7 @@ def process_upload(data: bytes, original_name: str) -> dict:
                 meta["url"] = res["secure_url"]
                 meta["public_id"] = res["public_id"]
         except Exception as exc:
+            logger.exception("Cloudinary upload failed")
             for meta in variants.values():
                 pid = meta.get("public_id")
                 if pid:
