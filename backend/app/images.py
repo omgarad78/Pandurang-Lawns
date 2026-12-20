@@ -225,7 +225,7 @@ def process_upload(data: bytes, original_name: str) -> dict:
                     except Exception:
                         pass
             _delete_rel_paths([original_rel, *[item["file"] for item in variants.values()]])
-            raise HTTPException(status_code=502, detail="Could not upload the photograph to cloud storage.") from exc
+            raise HTTPException(status_code=502, detail=f"Could not upload the photograph to cloud storage: {exc}") from exc
         _delete_rel_paths([original_rel, *[item["file"] for item in variants.values()]])
 
     return {
